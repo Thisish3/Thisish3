@@ -15,7 +15,7 @@ I build small versions of real systems, measure them, and when a number looks wr
 
 ### ✨ Highlights
 
-- **Hugging Face Transformers** [#51359](https://github.com/huggingface/transformers/pull/51359) *(approved)*: Falcon's eager attention added the ALiBi bias twice, wrong since v4.45. Fixed it, then moved Falcon onto the shared attention interface with the maintainers; that also fixes static-cache generation for multi-query (Falcon-7B style) models, which is broken on main.
+- **Hugging Face Transformers** [#51359](https://github.com/huggingface/transformers/pull/51359) *(merged)*: Falcon's eager attention added the ALiBi bias twice, wrong since v4.45. Fixed it, then moved Falcon onto the shared attention interface with the maintainers; that also fixed static-cache generation for multi-query (Falcon-7B style) models.
 - **vLLM** [#70241](https://github.com/vllm-project/vllm/pull/70241): Falcon silently ignored `--kv-cache-dtype fp8`. Found with my own accuracy harness: fp8 changed nothing, and the KV cache held the same number of tokens.
 - **NVIDIA Dynamo** [#477](https://github.com/ai-dynamo/frontend-crates/pull/477) [#481](https://github.com/ai-dynamo/frontend-crates/pull/481) [#482](https://github.com/ai-dynamo/frontend-crates/pull/482) *(merged)*: a differential fuzzer for streaming parsers found reasoning tags leaking to users when tokens arrive in one chunk.
 - **llm-d router** [#3828](https://github.com/llm-d/llm-d-router/pull/3828) *(merged)*: a differential test against vLLM KV events found repeated images turning a whole prompt into a cache miss.
@@ -41,7 +41,7 @@ I build small versions of real systems, measure them, and when a number looks wr
 | NVIDIA Dynamo frontend | [#481](https://github.com/ai-dynamo/frontend-crates/pull/481) hold back a partial force-reasoning start tag after a prefix | ✅ Merged |
 | NVIDIA Dynamo frontend | [#482](https://github.com/ai-dynamo/frontend-crates/pull/482) extend the unified chunk-invariance conformance test | ✅ Merged |
 | llm-d router | [#3828](https://github.com/llm-d/llm-d-router/pull/3828) use the event offset to keep repeated multimodal items in many:1 KV-event realignment | ✅ Merged |
-| Transformers | [#51359](https://github.com/huggingface/transformers/pull/51359) Falcon: don't add ALiBi twice in eager; shared attention interface; report `num_key_value_heads` | 👍 Approved |
+| Transformers | [#51359](https://github.com/huggingface/transformers/pull/51359) Falcon: don't add ALiBi twice in eager; shared attention interface; report `num_key_value_heads` | ✅ Merged |
 | vLLM | [#70241](https://github.com/vllm-project/vllm/pull/70241) pass `cache_config` to Falcon attention so `--kv-cache-dtype` applies | ⏳ Open |
 | FuriosaAI furiosa-perf | [#15](https://github.com/furiosa-ai/furiosa-perf/pull/15) keep the hardware monitor alive after one bad sample · [issue #16](https://github.com/furiosa-ai/furiosa-perf/issues/16) | ⏳ Open |
 | NVIDIA Dynamo | [#16399](https://github.com/ai-dynamo/dynamo/pull/16399) pick a complete tool call when `parallel_tool_calls` is false while streaming | ⏳ Open |
