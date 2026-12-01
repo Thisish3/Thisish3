@@ -12,14 +12,14 @@ I work on **LLM inference infrastructure**: serving engines, GPU kernels, collec
 ![Triton](https://img.shields.io/badge/Triton-555555?style=flat-square)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
 
-<p align="center"><img src="stack.png" alt="Where my work sits in the LLM serving stack: ttalkkak at agents and gateway, llm-d router and NVIDIA Dynamo contributions in routing and parsing, SGLang and vLLM at engines, hxgemm at kernels, hxccl at collective communication" width="860"></p>
+<p align="center"><img src="stack.png" alt="Where my work sits in the LLM serving stack: ttalkkak at agents and gateway, llm-d router and NVIDIA Dynamo contributions in routing and parsing, SGLang and vLLM at engines, nanogemm at kernels, nanoccl at collective communication" width="860"></p>
 
 ### Building now
 
 | Project | What | Status |
 |---|---|---|
-| [**hxccl**](https://github.com/Thisish3/hxccl) | An NCCL/RCCL-style collective library. The full NCCL API on CPU buffers (12 dtypes incl. software fp16/bf16/fp8, groups, Send/Recv, AlltoAll(v)), then GPU buffers over CUDA IPC (bit-identical to the CPU path), a `torch.distributed` backend, and an MPI-free socket bootstrap so it runs under `torchrun`. Nsight Systems/Compute breakdowns of where the time goes. [Dev log, 4 posts (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/hxccl) | [v0.2](https://github.com/Thisish3/hxccl/tree/v0.2): B (GPU), C (PyTorch), E part 1 (sockets) done |
-| [**hxgemm**](https://github.com/Thisish3/hxgemm) | FP32 SGEMM step by step (naive → coalescing → shared tiling → register tiling → `cp.async` pipeline) on an RTX 3060 Ti, each step backed by Nsight Compute: 109 → 8,775 GFLOPS, **94.4% of cuBLAS**. [Blog, 4 posts (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/hxgemm) | G1 (FP32) done; Tensor Core, INT8/FP8 and a HIP port next |
+| [**nanoccl**](https://github.com/Thisish3/nanoccl) | An NCCL/RCCL-style collective library. The full NCCL API on CPU buffers (12 dtypes incl. software fp16/bf16/fp8, groups, Send/Recv, AlltoAll(v)), then GPU buffers over CUDA IPC (bit-identical to the CPU path), a `torch.distributed` backend, and an MPI-free socket bootstrap so it runs under `torchrun`. Nsight Systems/Compute breakdowns of where the time goes. [Dev log, 4 posts (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/nanoccl) | [v0.2](https://github.com/Thisish3/nanoccl/tree/v0.2): B (GPU), C (PyTorch), E part 1 (sockets) done |
+| [**nanogemm**](https://github.com/Thisish3/nanogemm) | FP32 SGEMM step by step (naive → coalescing → shared tiling → register tiling → `cp.async` pipeline) on an RTX 3060 Ti, each step backed by Nsight Compute: 109 → 8,775 GFLOPS, **94.4% of cuBLAS**. [Blog, 4 posts (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/nanogemm) | G1 (FP32) done; Tensor Core, INT8/FP8 and a HIP port next |
 | **ttalkkak** | An AI infrastructure software stack an inference-chip vendor could ship with its chip, so a cloud provider can run an AI agent service on it: gateway (Envoy AI Gateway + llm-d + vLLM), tenants and API keys, browser login, power-based token cost and billing, operator console, terminal agent for end users | Implemented and unit-tested; end-to-end validation on real GPU in progress (private) |
 
 ### Open-source contributions
@@ -51,7 +51,7 @@ I work on **LLM inference infrastructure**: serving engines, GPU kernels, collec
 
 **Kernels, communication, and hardware**
 - [vllm-kernel-practice](https://github.com/Thisish3/vllm-kernel-practice): Triton versions of vLLM CUDA kernels
-- [allreduce-practice](https://github.com/Thisish3/allreduce-practice): naive, ring, and recursive-doubling allreduce in C with a cost model, plus transfer/compute overlap on a real GPU (grew into hxccl)
+- [allreduce-practice](https://github.com/Thisish3/allreduce-practice): naive, ring, and recursive-doubling allreduce in C with a cost model, plus transfer/compute overlap on a real GPU (grew into nanoccl)
 - [lpu-compiler-practice](https://github.com/Thisish3/lpu-compiler-practice): toy instruction-block DSL and register allocator modeled on an LPU
 - [bloom-filter-ngram-practice](https://github.com/Thisish3/bloom-filter-ngram-practice): Bloom filter n-gram pre-filter modeled on vLLM's n-gram speculative decoding
 
