@@ -1,6 +1,7 @@
-## Hi, I'm thisish3
+## Hi, I'm thisish3 👋
 
-I work on **LLM inference infrastructure**: serving engines, GPU kernels, collective communication, and the systems around them. I like building small versions of real systems, measuring them, and writing down what I find.
+I work on **LLM inference infrastructure**: serving engines, GPU kernels, collective communication, and the systems around them.
+I build small versions of real systems, measure them, and when a number looks wrong I follow it until I find the bug, then fix it upstream.
 
 [![Blog](https://img.shields.io/badge/Blog-thisish3.tistory.com-EB531F?style=flat-square&logo=tistory&logoColor=white)](https://thisish3.tistory.com)
 ![C++](https://img.shields.io/badge/C++-00599C?style=flat-square&logo=cplusplus&logoColor=white)
@@ -12,33 +13,52 @@ I work on **LLM inference infrastructure**: serving engines, GPU kernels, collec
 ![Triton](https://img.shields.io/badge/Triton-555555?style=flat-square)
 ![Kubernetes](https://img.shields.io/badge/Kubernetes-326CE5?style=flat-square&logo=kubernetes&logoColor=white)
 
-<p align="center"><img src="stack.png" alt="Where my work sits in the LLM serving stack: ttalkkak at agents and gateway, llm-d router and NVIDIA Dynamo contributions in routing and parsing, SGLang and vLLM at engines, nanogemm at kernels, nanoccl at collective communication" width="860"></p>
+### ✨ Highlights
 
-### Building now
+- **Hugging Face Transformers** [#51359](https://github.com/huggingface/transformers/pull/51359) *(approved)*: Falcon's eager attention added the ALiBi bias twice, wrong since v4.45. Fixed it, then moved Falcon onto the shared attention interface with the maintainers; that also fixes static-cache generation for multi-query (Falcon-7B style) models, which is broken on main.
+- **vLLM** [#70241](https://github.com/vllm-project/vllm/pull/70241): Falcon silently ignored `--kv-cache-dtype fp8`. Found with my own accuracy harness: fp8 changed nothing, and the KV cache held the same number of tokens.
+- **NVIDIA Dynamo** [#477](https://github.com/ai-dynamo/frontend-crates/pull/477) [#481](https://github.com/ai-dynamo/frontend-crates/pull/481) [#482](https://github.com/ai-dynamo/frontend-crates/pull/482) *(merged)*: a differential fuzzer for streaming parsers found reasoning tags leaking to users when tokens arrive in one chunk.
+- **llm-d router** [#3828](https://github.com/llm-d/llm-d-router/pull/3828) *(merged)*: a differential test against vLLM KV events found repeated images turning a whole prompt into a cache miss.
 
-| Project | What | Status |
-|---|---|---|
-| [**nanoccl**](https://github.com/Thisish3/nanoccl) | An NCCL/RCCL-style collective library. The full NCCL API on CPU buffers (12 dtypes incl. software fp16/bf16/fp8, groups, Send/Recv, AlltoAll(v)), then GPU buffers over CUDA IPC (bit-identical to the CPU path), a `torch.distributed` backend, and an MPI-free socket bootstrap so it runs under `torchrun`. Nsight Systems/Compute breakdowns of where the time goes. [Dev log, 4 posts (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/nanoccl) | [v0.2](https://github.com/Thisish3/nanoccl/tree/v0.2): B (GPU), C (PyTorch), E part 1 (sockets) done |
-| [**nanogemm**](https://github.com/Thisish3/nanogemm) | FP32 SGEMM step by step (naive → coalescing → shared tiling → register tiling → `cp.async` pipeline) on an RTX 3060 Ti, each step backed by Nsight Compute: 109 → 8,775 GFLOPS, **94.4% of cuBLAS**. [Blog, 4 posts (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/nanogemm) | G1 (FP32) done; Tensor Core, INT8/FP8 and a HIP port next |
-| **ttalkkak** | An AI infrastructure software stack an inference-chip vendor could ship with its chip, so a cloud provider can run an AI agent service on it: gateway (Envoy AI Gateway + llm-d + vLLM), tenants and API keys, browser login, power-based token cost and billing, operator console, terminal agent for end users | Implemented and unit-tested; end-to-end validation on real GPU in progress (private) |
+<p align="center"><img src="stack.png" alt="Where my work sits in the LLM serving stack: ttalkkak at agents and gateway, llm-d router and NVIDIA Dynamo contributions in routing and parsing, vLLM, Transformers and SGLang contributions at engines and models, kernelref, nanogemm and nanogemm-rs at kernels, nanoccl at collective communication" width="860"></p>
 
-### Open-source contributions
+### 🛠️ Projects
+
+| Project | What it is |
+|---|---|
+| [**kernelref**](https://github.com/Thisish3/kernelref) | A referee for kernel-writing AI agents. Runs a candidate kernel in its own process and decides whether it is correct (including hidden shapes), whether it cheated (6 caught patterns, each with a cheating kernel in the test suite), and whether it is really faster (interleaved timing, 95% interval). Includes an agent runtime and a backend for FuriosaAI's [furiosa-opt](https://github.com/furiosa-ai/furiosa-opt) NPU kernels, judged without the chip. |
+| [**vllm-accuracy-diff**](https://github.com/Thisish3/vllm-accuracy-diff) | vLLM attention backends × KV dtypes × models (60 configs) compared token by token with Transformers, plus serving-feature benchmarks with confidence intervals. Found the vLLM and Transformers bugs above. |
+| [**nanogemm**](https://github.com/Thisish3/nanogemm) | FP32 SGEMM in CUDA, step by step to a `cp.async` pipeline on an RTX 3060 Ti: 109 → 8,775 GFLOPS, **94.4% of cuBLAS**, each step explained with Nsight Compute. [Blog (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/nanogemm) |
+| [**nanogemm-rs**](https://github.com/Thisish3/nanogemm-rs) | The same path in Rust on CPU: a packed ARM NEON micro-kernel at **93% of the measured single-core FMA peak** on Apple M2. |
+| [**nanoccl**](https://github.com/Thisish3/nanoccl) | An NCCL/RCCL-style collective library: the NCCL API on CPU and GPU (CUDA IPC) buffers, bit-identical results, a `torch.distributed` backend and an MPI-free bootstrap for `torchrun`. [Blog (Korean)](https://thisish3.tistory.com/category/%ED%94%84%EB%A1%9C%EC%A0%9D%ED%8A%B8/nanoccl) |
+| **ttalkkak** | An AI infrastructure software stack an inference-chip vendor could ship with its chip, so a cloud provider can run an AI agent service on it: gateway (Envoy AI Gateway + llm-d + vLLM), tenants and API keys, browser login, power-based token cost and billing, operator console, terminal agent for end users |
+
+### 🤝 Open-source contributions
 
 | Project | PR | Status |
 |---|---|---|
-| llm-d router | [#3828](https://github.com/llm-d/llm-d-router/pull/3828) use the event offset to keep repeated multimodal items in many:1 KV-event realignment | Merged |
-| llm-d router | [#4138](https://github.com/llm-d/llm-d-router/pull/4138) keep the cache salt after later multimodal items (by another contributor) | Merged; I ran my differential harness from #3811 on it to confirm the 8 failing salt + multimodal cases were gone |
-| NVIDIA Dynamo frontend | [#477](https://github.com/ai-dynamo/frontend-crates/pull/477) strip a force-reasoning `<think>` that follows text in one chunk | Merged |
-| NVIDIA Dynamo frontend | [#481](https://github.com/ai-dynamo/frontend-crates/pull/481) hold back a partial force-reasoning start tag after a prefix | Merged |
-| NVIDIA Dynamo frontend | [#482](https://github.com/ai-dynamo/frontend-crates/pull/482) extend the unified chunk-invariance conformance test | Merged |
-| NVIDIA Dynamo | [#16399](https://github.com/ai-dynamo/dynamo/pull/16399) pick a complete tool call when `parallel_tool_calls` is false while streaming | Open |
-| GuideLLM | [#1546](https://github.com/vllm-project/guidellm/pull/1546) count output tokens from the response text when usage is missing | Open |
-| SGLang | [#46295](https://github.com/sgl-project/sglang/pull/46295) minimax-m2: scope streamed parameters to the current invoke | Open |
-| SGLang | [#46298](https://github.com/sgl-project/sglang/pull/46298) hunyuan: skip undefined tools in streaming like `detect_and_parse` | Open |
-| vLLM | [#56040](https://github.com/vllm-project/vllm/pull/56040) honor `VLLM_ROCM_USE_AITER_UNIFIED_ATTENTION=0` on RDNA | Closed: maintainers preferred `--attention-backend` |
-| SGLang | [#39075](https://github.com/sgl-project/sglang/pull/39075) fail clearly when DCP decode hits the LSE-less aiter path | Closed: superseded by AMD's full fix [#34432](https://github.com/sgl-project/sglang/pull/34432) |
+| NVIDIA Dynamo frontend | [#477](https://github.com/ai-dynamo/frontend-crates/pull/477) strip a force-reasoning `<think>` that follows text in one chunk | ✅ Merged |
+| NVIDIA Dynamo frontend | [#481](https://github.com/ai-dynamo/frontend-crates/pull/481) hold back a partial force-reasoning start tag after a prefix | ✅ Merged |
+| NVIDIA Dynamo frontend | [#482](https://github.com/ai-dynamo/frontend-crates/pull/482) extend the unified chunk-invariance conformance test | ✅ Merged |
+| llm-d router | [#3828](https://github.com/llm-d/llm-d-router/pull/3828) use the event offset to keep repeated multimodal items in many:1 KV-event realignment | ✅ Merged |
+| Transformers | [#51359](https://github.com/huggingface/transformers/pull/51359) Falcon: don't add ALiBi twice in eager; shared attention interface; report `num_key_value_heads` | 👍 Approved |
+| vLLM | [#70241](https://github.com/vllm-project/vllm/pull/70241) pass `cache_config` to Falcon attention so `--kv-cache-dtype` applies | ⏳ Open |
+| FuriosaAI furiosa-perf | [#15](https://github.com/furiosa-ai/furiosa-perf/pull/15) keep the hardware monitor alive after one bad sample · [issue #16](https://github.com/furiosa-ai/furiosa-perf/issues/16) | ⏳ Open |
+| NVIDIA Dynamo | [#16399](https://github.com/ai-dynamo/dynamo/pull/16399) pick a complete tool call when `parallel_tool_calls` is false while streaming | ⏳ Open |
+| GuideLLM | [#1546](https://github.com/vllm-project/guidellm/pull/1546) count output tokens from the response text when usage is missing | ⏳ Open |
+| SGLang | [#46295](https://github.com/sgl-project/sglang/pull/46295) · [#46298](https://github.com/sgl-project/sglang/pull/46298) minimax-m2 / hunyuan streaming tool-call parser fixes | ⏳ Open |
 
-### Experiments
+<details>
+<summary>Reviews and closed PRs</summary>
+
+- llm-d router [#4138](https://github.com/llm-d/llm-d-router/pull/4138) (another contributor's fix, merged): I ran my differential harness from #3811 on it to confirm the 8 failing salt + multimodal cases were gone.
+- vLLM [#56040](https://github.com/vllm-project/vllm/pull/56040) honor `VLLM_ROCM_USE_AITER_UNIFIED_ATTENTION=0` on RDNA: closed, maintainers preferred `--attention-backend`.
+- SGLang [#39075](https://github.com/sgl-project/sglang/pull/39075) fail clearly when DCP decode hits the LSE-less aiter path: closed, superseded by AMD's full fix [#34432](https://github.com/sgl-project/sglang/pull/34432).
+
+</details>
+
+<details>
+<summary>🧪 Experiments</summary>
 
 **Serving and deployment**
 - [vllm-serving-tuning-practice](https://github.com/Thisish3/vllm-serving-tuning-practice): continuous batching throughput, prefix caching TTFT, and decode memory-bandwidth utilization on an RTX 3060 Ti
@@ -55,6 +75,13 @@ I work on **LLM inference infrastructure**: serving engines, GPU kernels, collec
 - [lpu-compiler-practice](https://github.com/Thisish3/lpu-compiler-practice): toy instruction-block DSL and register allocator modeled on an LPU
 - [bloom-filter-ngram-practice](https://github.com/Thisish3/bloom-filter-ngram-practice): Bloom filter n-gram pre-filter modeled on vLLM's n-gram speculative decoding
 
-### Writing
+</details>
 
-Korean tech blog at [thisish3.tistory.com](https://thisish3.tistory.com): LLM inference optimization (KV cache, speculative decoding, sparse/hybrid attention), serving-engine code reading (vLLM, SGLang), serving verification, and dev logs for the projects above.
+### ✍️ Writing
+
+Korean tech blog at [thisish3.tistory.com](https://thisish3.tistory.com): LLM inference optimization (KV cache, speculative decoding, sparse/hybrid attention), serving-engine code reading (vLLM, SGLang), how I found and verified bugs, and dev logs for the projects above.
+
+### 📜 Certifications
+
+- [NVIDIA-Certified Associate: AI Infrastructure and Operations](https://credential.nvidia.com/653e6703-6768-4f7a-915e-881082a6ae42#acc.VApHL57v) (2026)
+- [AMD ROCm Certified Associate](https://www.credly.com/badges/45e95f00-23fe-4812-a1a8-6228d7d95075) (2026)
