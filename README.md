@@ -18,6 +18,7 @@ I build small versions of real systems, measure them, and when a number looks wr
 - **Hugging Face Transformers** [#51359](https://github.com/huggingface/transformers/pull/51359) *(merged)*: Falcon's eager attention added the ALiBi bias twice, wrong since v4.45. Fixed it, then moved Falcon onto the shared attention interface with the maintainers; that also fixed static-cache generation for multi-query (Falcon-7B style) models.
 - **vLLM** [#70241](https://github.com/vllm-project/vllm/pull/70241): Falcon silently ignored `--kv-cache-dtype fp8`. Found with my own accuracy harness: fp8 changed nothing, and the KV cache held the same number of tokens.
 - **NVIDIA Dynamo** [#477](https://github.com/ai-dynamo/frontend-crates/pull/477) [#481](https://github.com/ai-dynamo/frontend-crates/pull/481) [#482](https://github.com/ai-dynamo/frontend-crates/pull/482) *(merged)*: a differential fuzzer for streaming parsers found reasoning tags leaking to users when tokens arrive in one chunk.
+- **PyTorch Helion / Triton** [helion#4905](https://github.com/pytorch/helion/issues/4905): a differential fuzzer for Helion kernels found loop accumulators silently returning wrong results (`acc -= x.sum()` flipped the sign, `acc += amax(x)` gave `-inf`), and the autotuner rejected the configs that were right. Traced it to a Triton pass and validated the open Triton fix [#12352](https://github.com/triton-lang/triton/pull/12352) from source: 28 wrong and 11 crashing cases out of 120 on Triton main, all 120 correct with the fix.
 - **llm-d router** [#3828](https://github.com/llm-d/llm-d-router/pull/3828) *(merged)*: a differential test against vLLM KV events found repeated images turning a whole prompt into a cache miss.
 
 <p align="center"><img src="stack.png" alt="Where my work sits in the LLM serving stack: ttalkkak at agents and gateway, llm-d router and NVIDIA Dynamo contributions in routing and parsing, vLLM, Transformers and SGLang contributions at engines and models, kernelref, nanogemm and nanogemm-rs at kernels, nanoccl at collective communication" width="860"></p>
@@ -43,15 +44,25 @@ I build small versions of real systems, measure them, and when a number looks wr
 | llm-d router | [#3828](https://github.com/llm-d/llm-d-router/pull/3828) use the event offset to keep repeated multimodal items in many:1 KV-event realignment | ✅ Merged |
 | Transformers | [#51359](https://github.com/huggingface/transformers/pull/51359) Falcon: don't add ALiBi twice in eager; shared attention interface; report `num_key_value_heads` | ✅ Merged |
 | vLLM | [#70241](https://github.com/vllm-project/vllm/pull/70241) pass `cache_config` to Falcon attention so `--kv-cache-dtype` applies | ⏳ Open |
-| FuriosaAI furiosa-perf | [#15](https://github.com/furiosa-ai/furiosa-perf/pull/15) keep the hardware monitor alive after one bad sample · [issue #16](https://github.com/furiosa-ai/furiosa-perf/issues/16) | ⏳ Open |
-| NVIDIA Dynamo | [#16399](https://github.com/ai-dynamo/dynamo/pull/16399) pick a complete tool call when `parallel_tool_calls` is false while streaming | ⏳ Open |
+| NVIDIA Dynamo | [#16399](https://github.com/ai-dynamo/dynamo/pull/16399) pick a complete tool call in Responses streaming when `parallel_tool_calls` is false | ⏳ Open |
 | GuideLLM | [#1546](https://github.com/vllm-project/guidellm/pull/1546) count output tokens from the response text when usage is missing | ⏳ Open |
-| SGLang | [#46295](https://github.com/sgl-project/sglang/pull/46295) · [#46298](https://github.com/sgl-project/sglang/pull/46298) minimax-m2 / hunyuan streaming tool-call parser fixes | ⏳ Open |
+| SGLang | [#46298](https://github.com/sgl-project/sglang/pull/46298) hunyuan streaming: skip calls to undefined tools, as non-streaming parsing does | ⏳ Open |
+
+**Bug reports** (each with a minimal reproduction run on my GPU)
+
+| Project | Issue |
+|---|---|
+| PyTorch Helion | [#4905](https://github.com/pytorch/helion/issues/4905) loop accumulator updated by a different-op reduction returns wrong results; autotuner rejects correct configs |
+| Hugging Face Transformers | [#51706](https://github.com/huggingface/transformers/issues/51706) GPT-Neo with Flash Attention 2 ignores the 256-token local attention window |
+| NVIDIA TileGym | [#235](https://github.com/NVIDIA/TileGym/issues/235) FP8 tests are skipped only on sm80, so they run and fail on sm86 |
 
 <details>
 <summary>Reviews and closed PRs</summary>
 
 - llm-d router [#4138](https://github.com/llm-d/llm-d-router/pull/4138) (another contributor's fix, merged): I ran my differential harness from #3811 on it to confirm the 8 failing salt + multimodal cases were gone.
+- Triton [#12352](https://github.com/triton-lang/triton/pull/12352) (another contributor's fix, open): built it from source and confirmed it fixes every case in Helion #4905.
+- SGLang [#46295](https://github.com/sgl-project/sglang/pull/46295) minimax-m2 streaming parameters leaking into the next call: reported in [#46293](https://github.com/sgl-project/sglang/issues/46293); fixed on main by [#36691](https://github.com/sgl-project/sglang/pull/36691), so I verified the fix with my tests and closed it.
+- FuriosaAI furiosa-perf [#15](https://github.com/furiosa-ai/furiosa-perf/pull/15) keep the hardware monitor alive after one bad sample, and issue [#16](https://github.com/furiosa-ai/furiosa-perf/issues/16) wrong GPUs with `data_parallel_size > 1`: closed after the maintainers' monitor rewrite [#17](https://github.com/furiosa-ai/furiosa-perf/pull/17) fixed both; I checked the new code before closing.
 - vLLM [#56040](https://github.com/vllm-project/vllm/pull/56040) honor `VLLM_ROCM_USE_AITER_UNIFIED_ATTENTION=0` on RDNA: closed, maintainers preferred `--attention-backend`.
 - SGLang [#39075](https://github.com/sgl-project/sglang/pull/39075) fail clearly when DCP decode hits the LSE-less aiter path: closed, superseded by AMD's full fix [#34432](https://github.com/sgl-project/sglang/pull/34432).
 
